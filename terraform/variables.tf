@@ -1,0 +1,60 @@
+# ==============================================================================
+# 입력 변수 정의
+# ==============================================================================
+
+# 프로젝트 기본 정보
+variable "project_name" {
+  description = "프로젝트 이름 (리소스 이름에 사용)"
+  type        = string
+  default     = "test_workflow_v3"
+}
+
+variable "environment" {
+  description = "환경 (dev=개발용, demo=클라이언트 데모, prod=프로덕션)"
+  type        = string
+  default     = "demo"
+}
+
+variable "aws_region" {
+  description = "AWS 리전"
+  type        = string
+  default     = "ap-northeast-2"
+}
+
+# 데이터베이스 설정
+variable "db_username" {
+  description = "PostgreSQL 사용자명"
+  type        = string
+  default     = "postgres"
+}
+
+variable "db_password" {
+  description = "PostgreSQL 비밀번호"
+  type        = string
+  sensitive   = true
+  default     = "change-this-password"  # terraform apply -var="db_password=실제비밀번호" 로 덮어쓰기
+}
+
+variable "db_name" {
+  description = "데이터베이스 이름"
+  type        = string
+  default     = "test_workflow_v3"
+}
+
+# 인스턴스 크기 (환경별 자동 선택)
+locals {
+  # 프로젝트 이름 정규화 (언더스코어를 하이픈으로 변경)
+  project_name_normalized = replace(var.project_name, "_", "-")
+
+  # dev/demo: 작고 저렴 (빠른 테스트), prod: 크고 안정적
+  db_instance_class = var.environment == "prod" ? "db.t3.small" : "db.t3.micro"
+  redis_node_type   = var.environment == "prod" ? "cache.t3.small" : "cache.t3.micro"
+  ecs_instance_type = var.environment == "prod" ? "t3.medium" : "t3.small"
+
+  # 공통 태그
+  common_tags = {
+    Project     = var.project_name
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+  }
+}
